@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# PyTorch
+*.pt
+*.pth
+*.bin
+
+# Model outputs
+*.safetensors
+*.ckpt
+
+# Logs
+*.log
+logs/
+wandb/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Dataset
+*.zip
+*.tar.gz
+*.rar
+
+# Cache
+huggingface_cache/
+torch_cache/
+
+# Outputs
+outputs/
+
+# Environment
+.env
+.env.local
+
+# Docker
+.docker/
+
+# Temporary
+*.tmp
+*.temp

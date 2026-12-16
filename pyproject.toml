@@ -1,0 +1,108 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hentai-model-training"
+version = "1.0.0"
+description = "Comprehensive anime/hentai model training pipeline for LoRA, Dreambooth, and full fine-tuning"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "Hentai Model Training Team", email = "team@hentai-training.dev"}
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Multimedia :: Graphics",
+]
+requires-python = ">=3.10"
+dependencies = [
+    "torch==2.1.2",
+    "torchvision==0.16.2",
+    "torchaudio==2.1.2",
+    "transformers>=4.36.0",
+    "accelerate>=0.25.0",
+    "diffusers>=0.25.0",
+    "peft>=0.7.0",
+    "safetensors>=0.4.0",
+    "huggingface-hub>=0.20.0",
+    "xformers==0.0.23.post1",
+    "bitsandbytes>=0.41.0",
+    "lion-pytorch>=0.1.0",
+    "prodigyopt>=1.0.0",
+    "albumentations>=1.3.0",
+    "opencv-python-headless>=4.8.0",
+    "Pillow>=10.0.0",
+    "numpy>=1.24.0",
+    "pandas>=2.1.0",
+    "scipy>=1.11.0",
+    "tqdm>=4.66.0",
+    "rich>=13.7.0",
+    "pyyaml>=6.0",
+    "omegaconf>=2.3.0",
+    "requests>=2.31.0",
+    "aiohttp>=3.9.0",
+    "python-dotenv>=1.0.0",
+    "psutil>=5.9.0",
+    "wandb>=0.16.0",
+    "tensorboard>=2.15.0",
+    "onnxruntime-gpu>=1.16.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "black>=23.0.0",
+    "isort>=5.12.0",
+    "flake8>=6.0.0",
+    "mypy>=1.7.0",
+    "jupyterlab>=4.0.0",
+    "ipywidgets>=8.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/fouadbakdi2000-source/hentai-model-training"
+Repository = "https://github.com/fouadbakdi2000-source/hentai-model-training"
+Issues = "https://github.com/fouadbakdi2000-source/hentai-model-training/issues"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["scripts*", "data_prep*", "configs*"]
+
+[tool.black]
+line-length = 100
+target-version = ['py310']
+include = '\.pyi?$'
+exclude = '''
+/(\.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | _build
+  | buck-out
+  | build
+  | dist
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 100
+multi_line_output = 3
+include_trailing_comma = true
+force_grid_wrap = 0
+use_parentheses = true
+ensure_newline_before_comments = true
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
