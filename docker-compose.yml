@@ -1,0 +1,116 @@
+# Docker Compose for Anime/Hentai Model Training
+# Usage: docker compose up -d --build
+
+version: '3.8'
+
+services:
+  # Main training service
+  trainer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hentai-trainer
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      - HF_HOME=/workspace/huggingface_cache
+      - TORCH_HOME=/workspace/torch_cache
+      - WANDB_DIR=/workspace/wandb
+      - PYTHONUNBUFFERED=1
+    volumes:
+      # Project code
+      - .:/workspace
+      # Persistent data
+      - hf_cache:/workspace/huggingface_cache
+      - torch_cache:/workspace/torch_cache
+      - wandb_data:/workspace/wandb
+      # Datasets and outputs (mount from host)
+      - ./datasets:/workspace/datasets
+      - ./outputs:/workspace/outputs
+      - ./logs:/workspace/logs
+      - ./models:/workspace/models
+      # Configs
+      - ./configs:/workspace/configs
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    working_dir: /workspace
+    command: bash
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+
+  # Jupyter Lab for dataset exploration
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hentai-jupyter
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - JUPYTER_TOKEN=${JUPYTER_TOKEN:-hentai-training}
+    volumes:
+      - .:/workspace
+      - hf_cache:/workspace/huggingface_cache
+      - ./datasets:/workspace/datasets
+      - ./outputs:/workspace/outputs
+      - ./notebooks:/workspace/notebooks
+    ports:
+      - "8888:8888"
+    working_dir: /workspace
+    command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --NotebookApp.token='${JUPYTER_TOKEN}'
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    depends_on:
+      - trainer
+
+  # TensorBoard for monitoring
+  tensorboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hentai-tensorboard
+    environment:
+      - TENSORBOARD_LOGDIR=/workspace/logs
+    volumes:
+      - ./logs:/workspace/logs
+    ports:
+      - "6006:6006"
+    command: tensorboard --logdir=/workspace/logs --host=0.0.0.0 --port=6006
+    depends_on:
+      - trainer
+
+  # Weights & Biases sync (optional)
+  wandb-sync:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hentai-wandb-sync
+    environment:
+      - WANDB_API_KEY=${WANDB_API_KEY}
+      - WANDB_DIR=/workspace/wandb
+    volumes:
+      - ./wandb:/workspace/wandb
+    command: wandb sync /workspace/wandb
+    profiles:
+      - wandb
+
+volumes:
+  hf_cache:
+  torch_cache:
+  wandb_data:
+
+networks:
+  default:
+    name: hentai-training-network

@@ -1,0 +1,162 @@
+# Dreambooth Configuration for SDXL/Pony/NoobAI
+# For training specific characters, styles, or concepts
+
+model:
+  base_model: "pony-diffusion-v6"  # or: NoobAI-XL, illustrious-xl, sdxl-base
+  model_type: "sdxl"
+  vae: "sdxl_vae.safetensors"
+  revision: "main"
+
+lora:
+  rank: 16  # Dreambooth typically uses lower rank
+  alpha: 16
+  dropout: 0.0
+  
+  target_modules:
+    - "to_q"
+    - "to_k"
+    - "to_v"
+    - "to_out.0"
+    - "ff.net.0.proj"
+    - "ff.net.2"
+    - "proj_in"
+    - "proj_out"
+  
+  network_type: "lora"
+  scale: 1.0
+  init_weights: "gaussian"
+
+# Training configuration
+training:
+  batch_size: 1
+  gradient_accumulation_steps: 4
+  max_train_steps: 1000  # Dreambooth needs fewer steps
+  
+  # Lower learning rate for Dreambooth
+  learning_rate: 1e-5
+  lr_scheduler: "constant"
+  lr_warmup_steps: 0
+  
+  optimizer: "AdamW8bit"
+  optimizer_args:
+    betas: [0.9, 0.999]
+    eps: 1e-8
+    weight_decay: 0.01
+  
+  mixed_precision: "bf16"
+  gradient_checkpointing: true
+  
+  cache_latents: true
+  cache_latents_to_disk: true
+  
+  resolution: 1024
+  enable_bucket: true
+  min_bucket_reso: 256
+  max_bucket_reso: 1024
+  base_reso: 1024
+  bucket_no_upscale: true
+  bucket_reso_steps: 64
+  
+  num_workers: 4
+  persistent_workers: true
+  pin_memory: true
+  
+  # Dreambooth specific
+  prior_preservation: true
+  prior_loss_weight: 1.0
+  num_class_images: 200
+  
+  # Caption handling
+  caption_extension: ".txt"
+  shuffle_caption: false  # Keep instance prompt consistent
+  keep_tokens: 1
+  caption_dropout_rate: 0.0
+  caption_tag_dropout_rate: 0.0
+  
+  seed: 42
+
+# Instance & Class configuration (overridden by CLI)
+instance:
+  instance_dir: "./datasets/instance"
+  instance_prompt: "photo of ohwx woman"  # e.g., "photo of ohwx woman", "illustration of tok character"
+  
+class:
+  class_dir: "./datasets/class"
+  class_prompt: "photo of woman"  # e.g., "photo of woman", "illustration of anime girl"
+  num_class_images: 200
+  generate_class_images: true
+  class_image_resolution: 1024
+  class_batch_size: 1
+  class_steps: 30
+  class_cfg: 7.0
+  class_sampler: "euler_ancestral"
+
+# Logging & Sampling
+logging:
+  output_dir: "./outputs"
+  logging_dir: "./logs"
+  
+  wandb: true
+  wandb_project: "anime-dreambooth"
+  wandb_run_name: null
+  
+  tensorboard: true
+  log_level: "INFO"
+  log_every_n_steps: 10
+  
+  save_every_n_steps: 250
+  save_precision: "bf16"
+  save_model_as: "safetensors"
+  
+  sample_every_n_steps: 250
+  sample_prompts:
+    - "masterpiece, best quality, ohwx woman, solo, silver hair, red eyes, explicit"
+    - "masterpiece, best quality, ohwx woman, blonde hair, blue eyes, bikini, beach"
+    - "masterpiece, best quality, ohwx woman, 1girl, missionary, explicit"
+  sample_negative_prompt: "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digit, fewer digits, cropped, worst quality, low quality, normal quality, jpeg artifacts, signature, watermark, username, blurry, artist name"
+  sample_sampler: "euler_ancestral"
+  sample_steps: 30
+  sample_cfg: 7.0
+  sample_width: 1024
+  sample_height: 1024
+  sample_seed: 42
+  sample_batch_size: 1
+  
+  save_state: false
+
+# Advanced options
+advanced:
+  gradient_accumulation_steps: 4
+  max_grad_norm: 1.0
+  ema_decay: 0.9999
+  ema_start_step: 0
+  xformers: true
+  sdpa: true
+  offload_optimizer: false
+  offload_model: false
+
+# Dataset configuration
+dataset:
+  train_data_dir: "./datasets/instance"
+  val_data_dir: null
+  caption_extension: ".txt"
+  caption_dropout_rate: 0.0
+  caption_tag_dropout_rate: 0.0
+  random_crop: false
+  random_flip: false
+  color_aug: false
+  enable_bucket: true
+  min_bucket_reso: 256
+  max_bucket_reso: 1024
+  base_reso: 1024
+  bucket_no_upscale: true
+  bucket_reso_steps: 64
+
+# Tips for Dreambooth:
+# 1. Use 5-30 high-quality instance images
+# 2. Instance prompt should contain unique identifier (e.g., "ohwx woman", "tok character")
+# 3. Class prompt should be generic (e.g., "woman", "anime girl")
+# 4. Generate 100-200 class images for prior preservation
+# 5. Train for 500-2000 steps depending on dataset size
+# 6. Use lower learning rate (1e-5 to 5e-6)
+# 7. Monitor for overfitting - stop when loss plateaus

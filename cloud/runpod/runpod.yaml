@@ -1,0 +1,96 @@
+# RunPod Deployment Template for Anime/Hentai Model Training
+# Usage: runpodctl create -f runpod.yaml
+
+# Template configuration
+name: "anime-lora-training"
+image: "nvidia/cuda:12.1.1-cudnn8-devel-ubuntu22.04"
+gpu_type: "RTX 3090"  # Options: RTX 3090, RTX 4090, A100, A6000, H100
+gpu_count: 1
+cpu_count: 8
+memory_gb: 32
+volume_gb: 100
+container_disk_gb: 50
+
+# Environment variables
+env:
+  - key: HF_HOME
+    value: /workspace/huggingface_cache
+  - key: TORCH_HOME
+    value: /workspace/torch_cache
+  - key: WANDB_DIR
+    value: /workspace/wandb
+  - key: PYTHONUNBUFFERED
+    value: "1"
+  - key: WANDB_API_KEY
+    value: ${WANDB_API_KEY}
+  - key: HF_TOKEN
+    value: ${HF_TOKEN}
+
+# Ports (for Jupyter, TensorBoard)
+ports:
+  - "8888:8888"   # Jupyter Lab
+  - "6006:6006"   # TensorBoard
+
+# Startup commands
+start_commands:
+  - apt-get update && apt-get install -y git python3.10 python3.10-venv
+  - python3.10 -m venv /workspace/venv
+  - /workspace/venv/bin/pip install --upgrade pip
+  - /workspace/venv/bin/pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+  - /workspace/venv/bin/pip install xformers --index-url https://download.pytorch.org/whl/cu121
+  - /workspace/venv/bin/pip install transformers accelerate diffusers peft safetensors huggingface-hub
+  - /workspace/venv/bin/pip install albumentations opencv-python-headless Pillow numpy pandas tqdm
+  - /workspace/venv/bin/pip install bitsandbytes lion-pytorch prodigyopt wandb tensorboard rich
+  - /workspace/venv/bin/pip install pyyaml omegaconf requests aiohttp python-dotenv psutil
+  - /workspace/venv/bin/pip install onnxruntime-gpu scipy
+  - /workspace/venv/bin/pip install git+https://github.com/kohya-ss/sd-scripts.git
+  - /workspace/venv/bin/pip install git+https://github.com/toriato/stable-diffusion-webui-wd14-tagger.git
+  - cd /workspace && git clone https://github.com/fouadbakdi2000-source/hentai-model-training.git
+  - cd /workspace/hentai-model-training && /workspace/venv/bin/pip install -e .
+
+# Volume mounts
+volume_mounts:
+  - path: /workspace/huggingface_cache
+    name: hf-cache
+  - path: /workspace/torch_cache
+    name: torch-cache
+  - path: /workspace/wandb
+    name: wandb-data
+  - path: /workspace/datasets
+    name: datasets
+  - path: /workspace/outputs
+    name: outputs
+  - path: /workspace/logs
+    name: logs
+
+# Persistent volumes
+volumes:
+  - name: hf-cache
+    size_gb: 20
+  - name: torch-cache
+    size_gb: 10
+  - name: wandb-data
+    size_gb: 5
+  - name: datasets
+    size_gb: 50
+  - name: outputs
+    size_gb: 30
+  - name: logs
+    size_gb: 10
+
+# Training job configuration (can be overridden)
+training:
+  default_config: "configs/lora/sdxl_pony_lora.yaml"
+  default_dataset: "/workspace/datasets/my_dataset"
+  default_output: "/workspace/outputs/my_lora"
+
+# Cost estimation (per hour)
+cost_estimate:
+  RTX 3090: "$0.44/hr"
+  RTX 4090: "$0.69/hr"
+  A100 40GB: "$1.19/hr"
+  A100 80GB: "$1.64/hr"
+  H100: "$2.89/hr"
+
+# Example usage:
+# runpodctl create -f runpod.yaml --gpu-type "RTX 3090" --env WANDB_API_KEY=xxx --env HF_TOKEN=xxx

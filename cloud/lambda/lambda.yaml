@@ -1,0 +1,106 @@
+# Lambda Labs Deployment Template for Anime/Hentai Model Training
+# Usage: lambda launch lambda.yaml
+
+# Instance configuration
+instance_type: "gpu_1x_a100"  # Options: gpu_1x_rtx3090, gpu_1x_rtx4090, gpu_1x_a100, gpu_1x_a100_80gb, gpu_1x_h100
+region: "us-east-1"  # us-east-1, us-west-1, eu-west-1
+
+# Instance specs (auto-set by instance_type)
+# gpu_1x_rtx3090: 1x RTX 3090 (24GB), 8 vCPU, 32GB RAM
+# gpu_1x_rtx4090: 1x RTX 4090 (24GB), 8 vCPU, 32GB RAM
+# gpu_1x_a100: 1x A100 (40GB), 16 vCPU, 64GB RAM
+# gpu_1x_a100_80gb: 1x A100 (80GB), 16 vCPU, 128GB RAM
+# gpu_1x_h100: 1x H100 (80GB), 32 vCPU, 256GB RAM
+
+# Storage
+volume_size_gb: 200
+
+# Environment variables
+env:
+  - HF_HOME=/workspace/huggingface_cache
+  - TORCH_HOME=/workspace/torch_cache
+  - WANDB_DIR=/workspace/wandb
+  - PYTHONUNBUFFERED=1
+  - WANDB_API_KEY=${WANDB_API_KEY}
+  - HF_TOKEN=${HF_TOKEN}
+
+# Ports
+ports:
+  - "8888:8888"   # Jupyter Lab
+  - "6006:6006"   # TensorBoard
+
+# Startup commands (Lambda provides base image with drivers)
+on_start:
+  - apt-get update && apt-get install -y git python3.10 python3.10-venv
+  - python3.10 -m venv /workspace/venv
+  - /workspace/venv/bin/pip install --upgrade pip
+  - /workspace/venv/bin/pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+  - /workspace/venv/bin/pip install xformers --index-url https://download.pytorch.org/whl/cu121
+  - /workspace/venv/bin/pip install transformers accelerate diffusers peft safetensors huggingface-hub
+  - /workspace/venv/bin/pip install albumentations opencv-python-headless Pillow numpy pandas tqdm
+  - /workspace/venv/bin/pip install bitsandbytes lion-pytorch prodigyopt wandb tensorboard rich
+  - /workspace/venv/bin/pip install pyyaml omegaconf requests aiohttp python-dotenv psutil
+  - /workspace/venv/bin/pip install onnxruntime-gpu scipy
+  - /workspace/venv/bin/pip install git+https://github.com/kohya-ss/sd-scripts.git
+  - /workspace/venv/bin/pip install git+https://github.com/toriato/stable-diffusion-webui-wd14-tagger.git
+  - cd /workspace && git clone https://github.com/fouadbakdi2000-source/hentai-model-training.git
+  - cd /workspace/hentai-model-training && /workspace/venv/bin/pip install -e .
+
+# Persistent filesystem (Lambda provides /lambda/nfs)
+filesystem:
+  - source: /lambda/nfs/huggingface_cache
+    target: /workspace/huggingface_cache
+  - source: /lambda/nfs/torch_cache
+    target: /workspace/torch_cache
+  - source: /lambda/nfs/wandb
+    target: /workspace/wandb
+  - source: /lambda/nfs/datasets
+    target: /workspace/datasets
+  - source: /lambda/nfs/outputs
+    target: /workspace/outputs
+  - source: /lambda/nfs/logs
+    target: /workspace/logs
+
+# Jupyter Lab
+jupyter:
+  enabled: true
+  token: "hentai-training"
+  port: 8888
+
+# TensorBoard
+tensorboard:
+  enabled: true
+  port: 6006
+
+# Weights & Biases
+wandb:
+  enabled: true
+  api_key: ${WANDB_API_KEY}
+
+# Tags for organization
+tags:
+  - "anime-training"
+  - "lora"
+  - "dreambooth"
+  - "hentai"
+  - "${instance_type}"
+
+# Cost estimates (per hour):
+# gpu_1x_rtx3090: $0.45/hr
+# gpu_1x_rtx4090: $0.75/hr
+# gpu_1x_a100: $1.10/hr
+# gpu_1x_a100_80gb: $1.80/hr
+# gpu_1x_h100: $3.50/hr
+
+# Example usage:
+# lambda launch lambda.yaml --instance-type gpu_1x_a100 --region us-east-1
+# lambda ssh <instance_id>
+# lambda logs <instance_id>
+# lambda terminate <instance_id>
+
+# Lambda Labs advantages:
+# - Reliable, dedicated GPUs (no marketplace variance)
+# - Persistent filesystem (/lambda/nfs) included
+# - Pre-installed drivers and CUDA
+# - Simple CLI and API
+# - Good for long-running training jobs

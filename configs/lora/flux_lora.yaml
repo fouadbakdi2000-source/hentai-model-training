@@ -1,0 +1,171 @@
+# LoRA Configuration for Flux.1 Dev/Schnell
+# Optimized for anime/hentai training on Flux
+
+model:
+  base_model: "black-forest-labs/FLUX.1-dev"  # or: FLUX.1-schnell
+  model_type: "flux"
+  vae: null  # Flux uses built-in VAE
+  revision: "main"
+  
+  # Guidance embedding (Flux specific)
+  guidance_embedding: true
+  guidance_scale: 3.5
+
+lora:
+  rank: 32  # Flux works well with 16-64
+  alpha: 32
+  dropout: 0.0
+  
+  # Target modules for Flux (Double Stream + Single Stream blocks)
+  target_modules:
+    # Double stream blocks
+    - "double_blocks.*.img_attn.qkv"
+    - "double_blocks.*.img_attn.proj"
+    - "double_blocks.*.txt_attn.qkv"
+    - "double_blocks.*.txt_attn.proj"
+    - "double_blocks.*.img_mlp.0"
+    - "double_blocks.*.img_mlp.2"
+    - "double_blocks.*.txt_mlp.0"
+    - "double_blocks.*.txt_mlp.2"
+    # Single stream blocks
+    - "single_blocks.*.linear1"
+    - "single_blocks.*.linear2"
+    
+  # Alternative: simpler targeting
+  # target_modules:
+  #   - "qkv"
+  #   - "proj"
+  #   - "mlp.0"
+  #   - "mlp.2"
+  #   - "linear1"
+  #   - "linear2"
+
+  network_type: "lora"
+  scale: 1.0
+  init_weights: "gaussian"
+
+# Training configuration
+training:
+  batch_size: 1
+  gradient_accumulation_steps: 4
+  max_train_steps: 2000
+  
+  # Learning rate (Flux typically uses lower LR)
+  learning_rate: 5e-5
+  lr_scheduler: "cosine_with_restarts"
+  lr_warmup_steps: 100
+  lr_num_cycles: 1
+  
+  # Optimizer
+  optimizer: "AdamW8bit"
+  optimizer_args:
+    betas: [0.9, 0.999]
+    eps: 1e-8
+    weight_decay: 0.01
+  
+  # Precision (Flux works best with bf16)
+  mixed_precision: "bf16"
+  gradient_checkpointing: true
+  
+  # Memory optimization
+  cache_latents: true
+  cache_latents_to_disk: true
+  
+  # Resolution (Flux native: 1024x1024, but supports any)
+  resolution: 1024
+  enable_bucket: true
+  min_bucket_reso: 256
+  max_bucket_reso: 1024
+  base_reso: 1024
+  bucket_no_upscale: true
+  bucket_reso_steps: 64
+  
+  # Data loading
+  num_workers: 4
+  persistent_workers: true
+  pin_memory: true
+  
+  # Flux specific
+  timestep_sampling: "shift"  # shift, uniform, logit_normal
+  timestep_shift: 3.0
+  
+  # Guidance
+  guidance_scale: 3.5
+  
+  # Caption handling
+  caption_extension: ".txt"
+  shuffle_caption: true
+  keep_tokens: 1
+  caption_dropout_rate: 0.0
+  caption_tag_dropout_rate: 0.0
+  
+  # Seed
+  seed: 42
+
+# Logging & Sampling
+logging:
+  output_dir: "./outputs"
+  logging_dir: "./logs"
+  
+  wandb: true
+  wandb_project: "flux-anime-lora"
+  wandb_run_name: null
+  
+  tensorboard: true
+  log_level: "INFO"
+  log_every_n_steps: 10
+  
+  save_every_n_steps: 500
+  save_precision: "bf16"
+  save_model_as: "safetensors"
+  
+  sample_every_n_steps: 500
+  sample_prompts:
+    - "masterpiece, best quality, 1girl, solo, silver hair, red eyes, anime style"
+    - "masterpiece, best quality, 1girl, blonde hair, blue eyes, school uniform"
+    - "masterpiece, best quality, 2girls, yuri, hugging, detailed background"
+  sample_negative_prompt: "lowres, bad anatomy, bad hands, text, error, missing fingers, extra digit, fewer digits, cropped, worst quality, low quality, normal quality, jpeg artifacts, signature, watermark, username, blurry"
+  sample_sampler: "euler"
+  sample_steps: 28
+  sample_cfg: 3.5
+  sample_width: 1024
+  sample_height: 1024
+  sample_seed: 42
+  sample_batch_size: 1
+  
+  save_state: false
+
+# Advanced options
+advanced:
+  gradient_accumulation_steps: 4
+  max_grad_norm: 1.0
+  ema_decay: 0.9999
+  ema_start_step: 0
+  
+  # Flux specific
+  xformers: true
+  sdpa: true
+  
+  # Offloading (for low VRAM)
+  offload_optimizer: false
+  offload_model: false
+  
+  # Block swapping
+  block_swap: null  # number of blocks to swap to CPU
+
+# Dataset configuration
+dataset:
+  train_data_dir: "./datasets/train"
+  val_data_dir: "./datasets/val"
+  caption_extension: ".txt"
+  caption_dropout_rate: 0.0
+  caption_tag_dropout_rate: 0.0
+  random_crop: false
+  random_flip: false
+  color_aug: false
+  enable_bucket: true
+  min_bucket_reso: 256
+  max_bucket_reso: 1024
+  base_reso: 1024
+  bucket_no_upscale: true
+  bucket_reso_steps: 64

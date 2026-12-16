@@ -1,0 +1,94 @@
+# Vast.ai Deployment Template for Anime/Hentai Model Training
+# Usage: vastai create instance vastai.yaml
+
+# Instance configuration
+image: "nvidia/cuda:12.1.1-cudnn8-devel-ubuntu22.04"
+
+# GPU requirements (Vast.ai marketplace)
+gpu_name:
+  - RTX 3090
+  - RTX 4090
+  - RTX A6000
+  - A100
+  - A100 80GB
+  - H100
+
+# Minimum specs
+gpu_count: 1
+cpu_cores: 8
+ram_gb: 32
+disk_gb: 100
+
+# Price limit (per hour)
+max_price: 0.80  # Adjust based on GPU type
+
+# Environment variables
+env:
+  - HF_HOME=/workspace/huggingface_cache
+  - TORCH_HOME=/workspace/torch_cache
+  - WANDB_DIR=/workspace/wandb
+  - PYTHONUNBUFFERED=1
+  - WANDB_API_KEY=${WANDB_API_KEY}
+  - HF_TOKEN=${HF_TOKEN}
+
+# Ports
+ports:
+  - "8888:8888/tcp"   # Jupyter Lab
+  - "6006:6006/tcp"   # TensorBoard
+  - "22:22/tcp"       # SSH
+
+# Startup script
+on_start:
+  - apt-get update && apt-get install -y git python3.10 python3.10-venv wget curl
+  - python3.10 -m venv /workspace/venv
+  - /workspace/venv/bin/pip install --upgrade pip
+  - /workspace/venv/bin/pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+  - /workspace/venv/bin/pip install xformers --index-url https://download.pytorch.org/whl/cu121
+  - /workspace/venv/bin/pip install transformers accelerate diffusers peft safetensors huggingface-hub
+  - /workspace/venv/bin/pip install albumentations opencv-python-headless Pillow numpy pandas tqdm
+  - /workspace/venv/bin/pip install bitsandbytes lion-pytorch prodigyopt wandb tensorboard rich
+  - /workspace/venv/bin/pip install pyyaml omegaconf requests aiohttp python-dotenv psutil
+  - /workspace/venv/bin/pip install onnxruntime-gpu scipy
+  - /workspace/venv/bin/pip install git+https://github.com/kohya-ss/sd-scripts.git
+  - /workspace/venv/bin/pip install git+https://github.com/toriato/stable-diffusion-webui-wd14-tagger.git
+  - cd /workspace && git clone https://github.com/fouadbakdi2000-source/hentai-model-training.git
+  - cd /workspace/hentai-model-training && /workspace/venv/bin/pip install -e .
+
+# Volumes (persistent storage)
+volumes:
+  - /workspace/huggingface_cache:/workspace/huggingface_cache
+  - /workspace/torch_cache:/workspace/torch_cache
+  - /workspace/wandb:/workspace/wandb
+  - /workspace/datasets:/workspace/datasets
+  - /workspace/outputs:/workspace/outputs
+  - /workspace/logs:/workspace/logs
+
+# SSH access (Vast.ai provides SSH)
+ssh: true
+
+# Jupyter Lab (auto-start)
+jupyter: true
+jupyter_token: "hentai-training"
+
+# TensorBoard
+tensorboard: true
+
+# Labels for filtering
+labels:
+  - "anime-training"
+  - "lora"
+  - "dreambooth"
+  - "hentai"
+
+# Example usage:
+# vastai create instance vastai.yaml --gpu-name "RTX 3090" --max-price 0.50
+# vastai ssh-instance <instance_id>
+# vastai logs <instance_id>
+
+# Cost estimates (per hour, varies by provider):
+# RTX 3090 (24GB): $0.30-0.50/hr
+# RTX 4090 (24GB): $0.45-0.70/hr
+# RTX A6000 (48GB): $0.60-0.90/hr
+# A100 40GB: $0.80-1.20/hr
+# A100 80GB: $1.20-1.80/hr
+# H100 80GB: $2.00-3.50/hr
